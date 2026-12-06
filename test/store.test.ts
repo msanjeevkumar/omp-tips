@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_CONFIG, configPath, loadConfig, loadState, logEvent, logPath, saveConfig, saveState } from "../src/store.ts";
@@ -13,6 +13,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	rmSync(dir, { recursive: true, force: true });
 	if (previous === undefined) delete process.env.OMP_TIPS_DIR;
 	else process.env.OMP_TIPS_DIR = previous;
 });
