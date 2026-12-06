@@ -19,6 +19,7 @@ import {
 	parseCurated,
 	skillTips,
 	tipLine,
+	tipWidgetLines,
 	toolTips,
 } from "./tips.ts";
 
@@ -29,6 +30,7 @@ interface Runtime {
 	sessionId: string | undefined;
 	config: Config;
 	tips: Tip[];
+	expanded: boolean;
 	used: Set<string>;
 	recent: Tip[];
 	state: SeenState;
@@ -82,7 +84,7 @@ function render(ctx: ExtensionContext): void {
 	const line = tipLine(tip);
 	if (rt.config.surfaces.includes("widget")) {
 		try {
-			ctx.ui.setWidget("tips", [line], { placement: "aboveEditor" });
+			ctx.ui.setWidget("tips", tipWidgetLines(tip, rt.expanded), { placement: "aboveEditor" });
 		} catch (error) {
 			logEvent("warn", `setWidget: ${(error as Error).message}`);
 		}
@@ -107,7 +109,7 @@ function startTicker(ctx: ExtensionContext): void {
 	const rt = runtime;
 	if (!rt || rt.ticker) return;
 	rt.ticker = ctx.setInterval(() => {
-		if (enabled(rt) && !rt.pinned) advance(ctx);
+		if (enabled(rt) && !rt.pinned && !rt.expanded) advance(ctx);
 	}, rt.config.rotateMs);
 }
 
@@ -152,6 +154,7 @@ function start(pi: ExtensionAPI, ctx: ExtensionContext): void {
 		sessionId,
 		config,
 		tips: [],
+		expanded: false,
 		used: new Set(),
 		recent: [],
 		state: loadState(),
@@ -214,6 +217,16 @@ function markSkillUse(text: string): void {
 	}
 }
 
+function toggleExpanded(ctx: ExtensionContext): void {
+	const rt = runtime;
+	if (!rt) return;
+	if (!enabled(rt)) rt.sessionOff = false;
+	rt.expanded = !rt.expanded;
+	if (!rt.current) advance(ctx);
+	else render(ctx);
+	ctx.ui.notify(rt.expanded ? "Tip expanded; alt+t collapses it" : "Tip collapsed", "info");
+}
+
 function detail(pi: ExtensionAPI, tip: Tip): void {
 	pi.sendMessage({ customType: "omp-tips", content: detailBlock(tip), display: true });
 }
@@ -274,6 +287,9 @@ function command(pi: ExtensionAPI, args: string, ctx: ExtensionContext): void {
 			ctx.ui.notify(`Surfaces: ${allowed.join(", ")}`, "info");
 			return;
 		}
+		case "expand":
+			toggleExpanded(ctx);
+			return;
 		case "history":
 			if (rt.recent.length === 0) return ctx.ui.notify("No tips shown yet", "info");
 			pi.sendMessage({
@@ -379,12 +395,7 @@ export default function tipsExtension(pi: ExtensionAPI): void {
 	});
 
 	pi.registerShortcut("alt+t", {
-		description: "Toggle tips on or off",
-		handler: async ctx =>
-			safe(
-				"shortcut",
-				() => command(pi, runtime && enabled(runtime) ? "off" : "on", ctx),
-				message => ctx.ui.notify(message, "error"),
-			),
+		description: "Expand or collapse the current tip",
+		handler: async ctx => safe("shortcut", () => toggleExpanded(ctx), message => ctx.ui.notify(message, "error")),
 	});
 }

@@ -75,15 +75,16 @@ Verified API (from `docs/extensions.md` and `src/extensibility/extensions/types.
 | A | Widget above the editor | The tip card: `💡 …` one line, optionally a second line `→ /skill:name` | **on** |
 | B | Status line segment | One short tip, no detail | off (redundant with A) |
 | C | Working message during streaming | Rotating tip while waiting | **on**, after 5 s of streaming, rotates every 15 s |
-| D | Transcript message | On demand: the full detail of the current or last tip, scrollable and permanent | `alt+t` |
-| E | Focus-stealing overlay | never on a timer; only if D cannot render | — |
+| D | Expanded widget | `alt+t` expands the current tip in place; rotation pauses while expanded | `alt+t` |
+| E | Transcript message | On demand: the full detail of the current or last tip, scrollable and permanent | `/tips` |
+| F | Focus-stealing overlay | never on a timer; only if D cannot render | — |
 
 Rationale for A first: it sits mid-screen above the prompt, needs no keypress, steals no
 focus, and cannot hide live agent info. C is what I asked for (the `thinking` line), but it
 replaces the built-in working text, so it is rate-limited and can be turned off.
 
 Disappearance is handled by state, not by the renderer: the extension always remembers the
-current and previous 20 tips. `alt+t` works at any moment, including after a turn ended or
+current and previous 20 tips. `/tips` works at any moment, including after a turn ended or
 after the widget cleared, because it reads that state rather than the screen.
 
 ```mermaid
@@ -141,12 +142,13 @@ a window of 20 picks; weight unseen tips 3:1 over seen.
 
 | Command | Effect |
 | --- | --- |
-| `alt+t` | Toggle tips on or off for the session, at any time, during a turn or idle |
+| `alt+t` | Expand or collapse the current tip in the widget; rotation pauses while expanded |
 | `/tips` | Promote the current tip: full `detail` block in the transcript, with `use` and `doc`. Works after the tip left the screen. |
 | `/tips next` | Advance to a new tip now |
 | `/tips on` / `/tips off` | Toggle all surfaces for this session |
 | `/tips mode widget\|status\|working\|all` | Choose surfaces |
 | `/tips pin` | Keep the current tip on screen and stop rotation until unpinned |
+| `/tips expand` | Same as `alt+t` |
 | `/tips history` | List the last 20 tips (`n, kind, text`) |
 | `/tips <n>` | Reopen history entry `n` as a detail block |
 | `/tips list` | List tip ids and kinds (`10 omp, 62 skill`) |

@@ -131,6 +131,18 @@ export function tipLine(tip: Tip): string {
 	return clip(`💡 ${tip.text}${tip.use ? `  → ${tip.use}` : ""}`);
 }
 
+/** Widget lines: one line collapsed, the full detail expanded. Ten lines is the widget cap. */
+export function tipWidgetLines(tip: Tip, expanded: boolean): string[] {
+	if (!expanded) return [tipLine(tip)];
+	const lines = [`💡 ${tip.text}`, ""];
+	for (const paragraph of tip.detail.split(/\n+/)) {
+		if (paragraph.trim()) lines.push(clip(paragraph, 100));
+	}
+	if (tip.use) lines.push("", `Run: ${tip.use}`);
+	if (tip.doc) lines.push(`More: ${tip.doc}`);
+	return lines.slice(0, 10);
+}
+
 export function detailBlock(tip: Tip): string {
 	const lines = [`**💡 ${tip.text}**`, "", tip.detail];
 	if (tip.use) lines.push("", `Run: \`${tip.use}\``);

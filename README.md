@@ -11,7 +11,7 @@ Restart OMP. A `💡` line appears above the prompt.
 
 | Command | Effect |
 | --- | --- |
-| `alt+t` | Toggle tips on or off |
+| `alt+t` | Expand or collapse the current tip |
 | `/tips` | Open the current tip in full, with the exact command |
 | `/tips next` | Next tip now |
 | `/tips history` | The last 20 tips |

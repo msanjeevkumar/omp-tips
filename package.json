@@ -1,6 +1,6 @@
 {
 	"name": "omp-tips",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Rotating OMP usage and skill tips in the surfaces you already watch.",
 	"type": "module",
 	"license": "MIT",

@@ -23,6 +23,7 @@ Rejected: `ctx.ui.custom(…, { overlay: true })`. It takes keyboard focus, whic
 passive tip into an interruption.
 
 Disappearance is solved in state, not in the renderer. The extension remembers the current tip
-and the last twenty, so `alt+t` resolves a tip after it left the screen.
+and the last twenty, so `/tips` resolves a tip after it left the screen. `alt+t` expands the
+current tip in place and pauses rotation while it is open.
 
 [^omp-extensions]: OMP extension docs, `UI integration points` and `ExtensionUIContext` method docs.

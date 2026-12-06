@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_TEXT, clip, commandTips, detailBlock, firstSentence, parseCurated, skillTips, tipLine } from "../src/tips.ts";
+import { MAX_TEXT, clip, commandTips, detailBlock, firstSentence, parseCurated, skillTips, tipLine, tipWidgetLines } from "../src/tips.ts";
 
 describe("clip", () => {
 	test("keeps short text and collapses whitespace", () => {
@@ -82,4 +82,15 @@ test("detailBlock includes use and doc when present", () => {
 	const block = detailBlock({ id: "x", kind: "skill", text: "t", detail: "d", use: "/skill:x", doc: "skill://x" });
 	expect(block).toContain("Run: `/skill:x`");
 	expect(block).toContain("More: `skill://x`");
+});
+
+test("tipWidgetLines collapses to one line and expands to the detail", () => {
+	const tip = { id: "x", kind: "omp" as const, text: "hello", detail: "line one.\nline two.", use: "/tips", doc: "https://x" };
+	expect(tipWidgetLines(tip, false)).toEqual([tipLine(tip)]);
+	const expanded = tipWidgetLines(tip, true);
+	expect(expanded[0]).toBe("💡 hello");
+	expect(expanded).toContain("line one.");
+	expect(expanded).toContain("Run: /tips");
+	expect(expanded).toContain("More: https://x");
+	expect(expanded.length).toBeLessThanOrEqual(10);
 });

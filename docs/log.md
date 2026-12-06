@@ -4,6 +4,9 @@ Newest first. One entry per milestone.
 
 ## 2026-12-07
 
+- **v0.1.2:** `alt+t` expands and collapses the current tip in the widget instead of toggling the
+  feature. Rotation pauses while expanded; `/tips` keeps the transcript detail block.
+
 - **v0.1.1:** one ambient ticker rotates the tip every `rotateMs`, idle or streaming, and
   `alt+t` toggles tips on or off. Version now comes from `package.json`.
 
