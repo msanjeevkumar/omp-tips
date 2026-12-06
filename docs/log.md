@@ -4,6 +4,8 @@ Newest first. One entry per milestone.
 
 ## 2026-12-07
 
+- **Release v0.1.0:** pushed to `github.com/msanjeevkumar/omp-tips`. Clean-root
+  `omp plugin install github:msanjeevkumar/omp-tips` emitted a tip frame with no local edits.
 - **Wiring:** surfaces (widget, status, working message), `/tips` commands, `alt+t` detail
   block, per-turn rotation, abort cleanup. Verified over RPC frames, a tmux capture, a linked
   plugin install, `OMP_TIPS=off`, and a corrupt config file.
