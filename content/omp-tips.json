@@ -1,0 +1,157 @@
+[
+	{
+		"id": "omp-plan-mode",
+		"kind": "omp",
+		"text": "Plan mode: the agent drafts a plan and waits for your approval before it edits",
+		"detail": "Use it for risky or wide changes. The plan opens as a review with choices to execute, compact, refine, or save, so scope is agreed before code moves.",
+		"doc": "https://github.com/can1357/oh-my-pi/blob/main/docs/cli-reference.md"
+	},
+	{
+		"id": "omp-parallel-tasks",
+		"kind": "omp",
+		"text": "Ask for independent work in one batch: the task tool runs several subagents together",
+		"detail": "Name the slices and the files each one owns. Independent slices run in parallel; the parent waits and merges. Shared files must stay with one owner.",
+		"use": "use 3 parallel agents for: a, b, c"
+	},
+	{
+		"id": "omp-skill-url",
+		"kind": "omp",
+		"text": "skill://<name> reads a skill's instructions straight into the conversation",
+		"detail": "Faster than describing a workflow again. The file is resolved from your installed skills, so the model gets the exact procedure.",
+		"use": "read skill://agent-ready-repo-audit"
+	},
+	{
+		"id": "omp-bang-bash",
+		"kind": "omp",
+		"text": "!cmd runs a shell command yourself; the output joins the conversation",
+		"detail": "The model does not choose the command. Use it for a quick look you already know how to run. A second ! (!!cmd) keeps the output out of the model's context.",
+		"use": "!git log --oneline -5"
+	},
+	{
+		"id": "omp-btw",
+		"kind": "omp",
+		"text": "/btw asks a side question without adding it to your session history",
+		"detail": "Good for a quick aside while a turn runs. The answer uses the current context and leaves no trace, so the main thread stays clean.",
+		"use": "/btw what does this flag do?"
+	},
+	{
+		"id": "omp-context-view",
+		"kind": "omp",
+		"text": "/context shows where your context window goes, by category",
+		"detail": "Split into system prompt, tools, instruction files, skills, and messages. When the window fills, the biggest category tells you what to trim first.",
+		"use": "/context"
+	},
+	{
+		"id": "omp-agent-url",
+		"kind": "omp",
+		"text": "agent://<id> reads a subagent's latest output, even after it finished",
+		"detail": "Useful when you spawned agents and want one result without rereading the transcript. agent://peers lists other OMP sessions in the same folder.",
+		"use": "read agent://peers"
+	},
+	{
+		"id": "omp-local-spill",
+		"kind": "omp",
+		"text": "Long tool output is saved to local://N.log so the middle is still there",
+		"detail": "When a result is truncated, page the file instead of rerunning the command. Shape a live stream with tail, grep, or redirect and read it from proc://<id>/streams.",
+		"use": "read local://0.log:1-40"
+	},
+	{
+		"id": "omp-history",
+		"kind": "omp",
+		"text": "history://<id> replays a past session as numbered turns",
+		"detail": "Query with ?turns=-5 for the last five turns, or ?detail=brief for a compact read. Bare history:// lists recent agents.",
+		"use": "read history://?budget=4000"
+	},
+	{
+		"id": "omp-profiles",
+		"kind": "omp",
+		"text": "omp --profile <name> keeps a separate agent dir, extensions, and skills",
+		"detail": "Use a throwaway profile to test an extension or a new model setup without touching your daily configuration. Delete the profile folder to reset.",
+		"use": "omp --profile scratch"
+	},
+	{
+		"id": "omp-model-roles",
+		"kind": "omp",
+		"text": "Role aliases pick models: --model @slow for hard work, @smol for cheap work",
+		"detail": "The alias resolves from your saved model roles, so one name follows your routing instead of a hard-coded model id. Add :high or :fast for a level and speed suffix.",
+		"use": "omp --model @slow"
+	},
+	{
+		"id": "omp-loop",
+		"kind": "omp",
+		"text": "/loop repeats a prompt on a limit or a condition you give",
+		"detail": "Use it for a watch task, not for a one-off. Set the limit low at first; every iteration spends tokens.",
+		"use": "/loop"
+	},
+	{
+		"id": "omp-marketplace",
+		"kind": "omp",
+		"text": "/marketplace installs skills, commands, agents, and extensions from a catalog",
+		"detail": "A marketplace is a git repo with a catalog file. Plugins install at user or project scope; project installs shadow user installs of the same plugin.",
+		"use": "/marketplace discover",
+		"doc": "https://github.com/can1357/oh-my-pi/blob/main/docs/marketplace.md"
+	},
+	{
+		"id": "omp-plugin-install",
+		"kind": "omp",
+		"text": "omp plugin install github:owner/repo adds an extension package",
+		"detail": "The dry-run form shows what would happen first. Uninstall with the same target; list what is installed with omp plugin list.",
+		"use": "omp plugin install --dry-run github:owner/repo"
+	},
+	{
+		"id": "omp-extension-source",
+		"kind": "omp",
+		"text": "Try an extension without installing it: omp -e path/to/index.ts",
+		"detail": "The loader imports TypeScript directly, so a fresh clone runs from source. Combine it with a throwaway profile when the extension writes files.",
+		"use": "omp --profile scratch -e ./src/index.ts"
+	},
+	{
+		"id": "omp-mentions",
+		"kind": "omp",
+		"text": "The @ menu attaches files, folders, models, agents, sessions, and git objects",
+		"detail": "Attaching beats describing a path. It also reaches git://commit, issue://, pr://, mcp://, and ssh:// targets.",
+		"use": "@"
+	},
+	{
+		"id": "omp-todo-tool",
+		"kind": "omp",
+		"text": "Ask for a todo list on multi-step work, then watch it stay honest",
+		"detail": "The todo tool is visible to you and updates as steps finish. A stale list is a signal the agent drifted; say so and it re-plans.",
+		"use": "track this with a todo list"
+	},
+	{
+		"id": "omp-ask-tool",
+		"kind": "omp",
+		"text": "The ask tool puts a real question in front of you instead of guessing",
+		"detail": "One form, choices preselected, no blocking on a chat reply. Prefer it when two paths are both valid.",
+		"use": "ask me which approach to take"
+	},
+	{
+		"id": "omp-stats",
+		"kind": "omp",
+		"text": "omp stats opens a local dashboard of tokens, cost, models, and tools",
+		"detail": "Reads session logs only; binds to loopback. /stats opens it beside your pane. Use --summary for a console report.",
+		"use": "omp stats --summary"
+	},
+	{
+		"id": "omp-hooks",
+		"kind": "omp",
+		"text": "Hooks run your scripts on events: pre/post bash, tool guards, session starts",
+		"detail": "A hook is a small file in .omp/hooks. It can block a tool call or add context without writing an extension.",
+		"doc": "https://github.com/can1357/oh-my-pi/blob/main/docs/hooks.md"
+	},
+	{
+		"id": "omp-compaction",
+		"kind": "omp",
+		"text": "/compact summarizes the conversation when the window gets tight",
+		"detail": "Automatic compaction also runs. Reading /context first tells you whether compaction will cost you detail you still need.",
+		"use": "/compact"
+	},
+	{
+		"id": "omp-keybindings",
+		"kind": "omp",
+		"text": "Keybindings are editable; the defaults are worth learning for speed",
+		"detail": "The docs list editor, transcript, and app chords. Remap one that fights your muscle memory instead of adapting to it.",
+		"doc": "https://github.com/can1357/oh-my-pi/blob/main/docs/keybindings.md"
+	}
+]
