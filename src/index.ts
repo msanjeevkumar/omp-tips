@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
 import catalogJson from "../content/omp-tips.json" with { type: "json" };
+import pkg from "../package.json" with { type: "json" };
 import { doctorReport } from "./doctor.ts";
 import { type SeenState, markSeen, pickTip } from "./picker.ts";
 import {
@@ -21,7 +22,7 @@ import {
 	toolTips,
 } from "./tips.ts";
 
-const VERSION = "0.1.0";
+const VERSION: string = pkg.version;
 const CURATED = parseCurated(catalogJson);
 
 interface Runtime {
@@ -34,8 +35,9 @@ interface Runtime {
 	current?: Tip;
 	pinned: boolean;
 	sessionOff: boolean;
-	workingTimer?: ReturnType<ExtensionContext["setTimeout"]>;
-	rotateTimer?: ReturnType<ExtensionContext["setInterval"]>;
+	duringTurn: boolean;
+	ticker?: ReturnType<ExtensionContext["setInterval"]>;
+	workingDelay?: ReturnType<ExtensionContext["setTimeout"]>;
 }
 
 let runtime: Runtime | undefined;
@@ -60,7 +62,7 @@ function rtIncludesTools(): boolean {
 	return runtime?.config.kinds.includes("tool") ?? false;
 }
 
-function advance(ctx: ExtensionContext, duringTurn: boolean): void {
+function advance(ctx: ExtensionContext): void {
 	const rt = runtime;
 	if (!rt) return;
 	const next = pickTip({ tips: rt.tips, state: rt.state, recent: rt.recent, rng: Math.random });
@@ -69,12 +71,11 @@ function advance(ctx: ExtensionContext, duringTurn: boolean): void {
 	rt.recent.push(next);
 	if (rt.recent.length > 20) rt.recent.shift();
 	rt.state = markSeen(rt.state, next);
-	saveState(rt.state);
-	render(ctx, duringTurn);
+	render(ctx);
 	logEvent("debug", `showing ${next.id}`);
 }
 
-function render(ctx: ExtensionContext, duringTurn: boolean): void {
+function render(ctx: ExtensionContext): void {
 	const rt = runtime;
 	const tip = rt?.current;
 	if (!rt || !tip || rt.pinned || !enabled(rt)) return;
@@ -93,7 +94,7 @@ function render(ctx: ExtensionContext, duringTurn: boolean): void {
 			logEvent("warn", `setStatus: ${(error as Error).message}`);
 		}
 	}
-	if (duringTurn && rt.config.surfaces.includes("working")) {
+	if (rt.duringTurn && rt.config.surfaces.includes("working")) {
 		try {
 			ctx.ui.setWorkingMessage(line);
 		} catch (error) {
@@ -102,13 +103,21 @@ function render(ctx: ExtensionContext, duringTurn: boolean): void {
 	}
 }
 
-function clearTimers(ctx: ExtensionContext): void {
+function startTicker(ctx: ExtensionContext): void {
+	const rt = runtime;
+	if (!rt || rt.ticker) return;
+	rt.ticker = ctx.setInterval(() => {
+		if (enabled(rt) && !rt.pinned) advance(ctx);
+	}, rt.config.rotateMs);
+}
+
+function stopTicker(ctx: ExtensionContext): void {
 	const rt = runtime;
 	if (!rt) return;
-	if (rt.workingTimer) ctx.clearTimer(rt.workingTimer);
-	if (rt.rotateTimer) ctx.clearTimer(rt.rotateTimer);
-	rt.workingTimer = undefined;
-	rt.rotateTimer = undefined;
+	if (rt.ticker) ctx.clearTimer(rt.ticker);
+	if (rt.workingDelay) ctx.clearTimer(rt.workingDelay);
+	rt.ticker = undefined;
+	rt.workingDelay = undefined;
 }
 
 function restoreWorkingMessage(ctx: ExtensionContext): void {
@@ -139,7 +148,7 @@ function start(pi: ExtensionAPI, ctx: ExtensionContext): void {
 	if (problem) logEvent("warn", problem);
 	if (CURATED.problems.length > 0) logEvent("warn", `curated catalog: ${CURATED.problems.join("; ")}`);
 
-	runtime = {
+	const rt: Runtime = {
 		sessionId,
 		config,
 		tips: [],
@@ -148,8 +157,10 @@ function start(pi: ExtensionAPI, ctx: ExtensionContext): void {
 		state: loadState(),
 		pinned: false,
 		sessionOff: process.env.OMP_TIPS === "off",
+		duringTurn: false,
 	};
-	runtime.tips = buildCatalog(pi, ctx);
+	runtime = rt;
+	rt.tips = buildCatalog(pi, ctx);
 
 	if (ctx.hasUI) {
 		try {
@@ -160,34 +171,37 @@ function start(pi: ExtensionAPI, ctx: ExtensionContext): void {
 		}
 	}
 
-	if (!enabled(runtime)) {
+	if (!enabled(rt)) {
 		hideSurfaces(ctx);
 		return;
 	}
-	logEvent("info", `started ${VERSION}: ${runtime.tips.length} tips`);
-	advance(ctx, false);
+	logEvent("info", `started ${VERSION}: ${rt.tips.length} tips`);
+	advance(ctx);
+	startTicker(ctx);
 }
 
-function onTurnStart(pi: ExtensionAPI, ctx: ExtensionContext): void {
+function onTurnStart(ctx: ExtensionContext): void {
 	const rt = runtime;
-	if (!rt || !enabled(rt) || rt.pinned || !ctx.hasUI) return;
-	if (!rt.config.surfaces.includes("working")) return;
-	clearTimers(ctx);
-	rt.workingTimer = ctx.setTimeout(() => {
-		if (!rt.current) advance(ctx, true);
-		else render(ctx, true);
-		rt.rotateTimer = ctx.setInterval(() => advance(ctx, true), rt.config.rotateMs);
+	if (!rt) return;
+	rt.duringTurn = true;
+	if (!enabled(rt) || !ctx.hasUI || !rt.config.surfaces.includes("working")) return;
+	if (rt.workingDelay) ctx.clearTimer(rt.workingDelay);
+	rt.workingDelay = ctx.setTimeout(() => {
+		rt.workingDelay = undefined;
+		render(ctx);
 	}, rt.config.workingDelayMs);
 }
 
 function onTurnEnd(pi: ExtensionAPI, ctx: ExtensionContext): void {
 	const rt = runtime;
 	if (!rt) return;
-	clearTimers(ctx);
+	rt.duringTurn = false;
+	if (rt.workingDelay) ctx.clearTimer(rt.workingDelay);
+	rt.workingDelay = undefined;
 	restoreWorkingMessage(ctx);
-	if (!enabled(rt) || rt.pinned) return;
+	saveState(rt.state);
+	if (!enabled(rt)) return;
 	rt.tips = buildCatalog(pi, ctx);
-	advance(ctx, false);
 }
 
 /** Skills count as used once the user calls them, so their tips leave rotation. */
@@ -222,23 +236,24 @@ function command(pi: ExtensionAPI, args: string, ctx: ExtensionContext): void {
 			return;
 		}
 		case "next":
-			advance(ctx, false);
+			advance(ctx);
 			if (rt.current) detail(pi, rt.current);
 			return;
 		case "on":
 			rt.sessionOff = false;
 			if (rt.tips.length === 0) rt.tips = buildCatalog(pi, ctx);
-			advance(ctx, false);
+			advance(ctx);
+			startTicker(ctx);
 			ctx.ui.notify("Tips on", "info");
 			return;
 		case "off":
 			rt.sessionOff = true;
 			hideSurfaces(ctx);
-			ctx.ui.notify("Tips off for this session. /tips on brings them back.", "info");
+			ctx.ui.notify("Tips off for this session. /tips on or alt+t brings them back.", "info");
 			return;
 		case "pin":
 			rt.pinned = !rt.pinned;
-			if (!rt.pinned && rt.current) render(ctx, false);
+			if (!rt.pinned && rt.current) render(ctx);
 			ctx.ui.notify(rt.pinned ? "Tip pinned" : "Tip unpinned", "info");
 			return;
 		case "mode": {
@@ -255,7 +270,7 @@ function command(pi: ExtensionAPI, args: string, ctx: ExtensionContext): void {
 			if (!allowed.includes("widget")) ctx.ui.setWidget("tips", undefined);
 			if (!allowed.includes("status")) ctx.ui.setStatus("tips", undefined);
 			if (!allowed.includes("working")) restoreWorkingMessage(ctx);
-			render(ctx, false);
+			render(ctx);
 			ctx.ui.notify(`Surfaces: ${allowed.join(", ")}`, "info");
 			return;
 		}
@@ -288,7 +303,7 @@ function command(pi: ExtensionAPI, args: string, ctx: ExtensionContext): void {
 			const tip = rt.tips.find(candidate => candidate.kind === "skill" && candidate.use === `/skill:${wanted}`);
 			if (!tip) return ctx.ui.notify(`No skill tip for "${wanted}" in this session`, "warning");
 			rt.current = tip;
-			render(ctx, false);
+			render(ctx);
 			detail(pi, tip);
 			return;
 		}
@@ -335,19 +350,26 @@ export default function tipsExtension(pi: ExtensionAPI): void {
 	logEvent("debug", `loaded from ${tipsDir()}`);
 
 	pi.on("session_start", (_event, ctx) => safe("session_start", () => start(pi, ctx)));
-	pi.on("turn_start", (_event, ctx) => safe("turn_start", () => onTurnStart(pi, ctx)));
+	pi.on("turn_start", (_event, ctx) => safe("turn_start", () => onTurnStart(ctx)));
 	pi.on("turn_end", (_event, ctx) => safe("turn_end", () => onTurnEnd(pi, ctx)));
 	pi.on("agent_end", (_event, ctx) =>
 		safe("agent_end", () => {
-			clearTimers(ctx);
+			const rt = runtime;
+			if (!rt) return;
+			rt.duringTurn = false;
+			if (rt.workingDelay) ctx.clearTimer(rt.workingDelay);
+			rt.workingDelay = undefined;
 			restoreWorkingMessage(ctx);
+			saveState(rt.state);
 		}),
 	);
 	pi.on("input", (event, _ctx) => safe("input", () => markSkillUse(event.text)));
 	pi.on("session_shutdown", (_event, ctx) =>
 		safe("session_shutdown", () => {
-			clearTimers(ctx);
+			const rt = runtime;
+			stopTicker(ctx);
 			restoreWorkingMessage(ctx);
+			if (rt) saveState(rt.state);
 		}),
 	);
 
@@ -357,7 +379,12 @@ export default function tipsExtension(pi: ExtensionAPI): void {
 	});
 
 	pi.registerShortcut("alt+t", {
-		description: "Open the current omp-tip in full",
-		handler: async ctx => safe("shortcut", () => command(pi, "", ctx), message => ctx.ui.notify(message, "error")),
+		description: "Toggle tips on or off",
+		handler: async ctx =>
+			safe(
+				"shortcut",
+				() => command(pi, runtime && enabled(runtime) ? "off" : "on", ctx),
+				message => ctx.ui.notify(message, "error"),
+			),
 	});
 }

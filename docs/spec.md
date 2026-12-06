@@ -131,18 +131,18 @@ a window of 20 picks; weight unseen tips 3:1 over seen.
 
 ## 6. Rotation rules
 
-- One tip per turn boundary (`turn_end`), not per render.
-- While streaming, the working-message tip rotates every 15 s from a small queue, and only
-  starts after 5 s (short turns never see it).
-- Idle: widget shows the current tip until it is replaced.
-- No timers when the session is idle and nothing is streaming.
-- Maximum one widget repaint per tip change.
+- One ambient ticker per session, started at session start, advances the tip every `rotateMs`
+  (default 15 s). It runs whether or not a turn is in progress, so idle tips change too.
+- While streaming, the same ticker also writes the tip to the working message; that write
+  starts after `workingDelayMs` (default 5 s) so short turns keep OMP's own text.
+- One repaint per tick; pinned or disabled means the ticker does nothing.
 
 ## 7. Commands
 
 | Command | Effect |
 | --- | --- |
-| `alt+t` (and `/tips`) | Promote the current tip: full `detail` block in the transcript, with `use` and `doc`. Works after the tip left the screen. |
+| `alt+t` | Toggle tips on or off for the session, at any time, during a turn or idle |
+| `/tips` | Promote the current tip: full `detail` block in the transcript, with `use` and `doc`. Works after the tip left the screen. |
 | `/tips next` | Advance to a new tip now |
 | `/tips on` / `/tips off` | Toggle all surfaces for this session |
 | `/tips mode widget\|status\|working\|all` | Choose surfaces |

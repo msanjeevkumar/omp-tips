@@ -4,6 +4,9 @@ Newest first. One entry per milestone.
 
 ## 2026-12-07
 
+- **v0.1.1:** one ambient ticker rotates the tip every `rotateMs`, idle or streaming, and
+  `alt+t` toggles tips on or off. Version now comes from `package.json`.
+
 - **CI blocked:** both workflow jobs fail to start with "account is locked due to a billing
   issue" on GitHub. Local gates (`bun test`, `tsc --noEmit`, OKF validator) pass; the workflow
   itself is unverified until the account restriction is lifted.

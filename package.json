@@ -1,15 +1,24 @@
 {
 	"name": "omp-tips",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Rotating OMP usage and skill tips in the surfaces you already watch.",
 	"type": "module",
 	"license": "MIT",
-	"files": ["src", "content", "README.md", "LICENSE"],
+	"files": [
+		"src",
+		"content",
+		"README.md",
+		"LICENSE"
+	],
 	"omp": {
-		"extensions": ["./src/index.ts"]
+		"extensions": [
+			"./src/index.ts"
+		]
 	},
 	"pi": {
-		"extensions": ["./src/index.ts"]
+		"extensions": [
+			"./src/index.ts"
+		]
 	},
 	"scripts": {
 		"test": "bun test",

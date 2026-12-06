@@ -15,8 +15,8 @@ generated:
 
 # Decision: rotation and state
 
-Picks happen on `turn_end` and `session_start`, never on a timer while idle. The working
-message rotates every fifteen seconds, and only after five seconds of streaming.
+One ambient ticker starts with the session and picks a new tip every fifteen seconds, idle or
+streaming. While streaming it also writes the tip to the working message, after five seconds.
 
 Selection rules: exclude the last id when another candidate exists, exclude ids from the last
 twenty picks when someone else is available, weight unseen ids 3:1 over seen, and avoid two

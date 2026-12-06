@@ -82,7 +82,7 @@ export function loadConfig(): { config: Config; problem?: string } {
 			enabled: typeof raw.enabled === "boolean" ? raw.enabled : DEFAULT_CONFIG.enabled,
 			surfaces: surfaces.length > 0 ? surfaces : DEFAULT_CONFIG.surfaces,
 			workingDelayMs: positive(raw.workingDelayMs, DEFAULT_CONFIG.workingDelayMs),
-			rotateMs: positive(raw.rotateMs, DEFAULT_CONFIG.rotateMs),
+			rotateMs: Math.max(1000, positive(raw.rotateMs, DEFAULT_CONFIG.rotateMs)),
 			kinds: kinds.length > 0 ? kinds : DEFAULT_CONFIG.kinds,
 		},
 	};
