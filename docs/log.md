@@ -4,6 +4,9 @@ Newest first. One entry per milestone.
 
 ## 2026-12-07
 
+- **CI blocked:** both workflow jobs fail to start with "account is locked due to a billing
+  issue" on GitHub. Local gates (`bun test`, `tsc --noEmit`, OKF validator) pass; the workflow
+  itself is unverified until the account restriction is lifted.
 - **Release v0.1.0:** pushed to `github.com/msanjeevkumar/omp-tips`. Clean-root
   `omp plugin install github:msanjeevkumar/omp-tips` emitted a tip frame with no local edits.
 - **Wiring:** surfaces (widget, status, working message), `/tips` commands, `alt+t` detail
